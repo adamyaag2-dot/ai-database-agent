@@ -1,0 +1,1144 @@
+{
+  "name": "Generate xlsx spreadsheet from database data based on user questions",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4",
+          "mode": "list",
+          "cachedResultName": "gpt-4"
+        },
+        "options": {
+          "maxTokens": -1,
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        1024
+      ],
+      "id": "debcd47a-2f6d-4fd9-81db-c885a0c70ac4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Original question: {{ $json.normalized_message }}\nUser's name: {{ $('Retrieve username from list of verified numbers').first().json.name }}",
+        "options": {
+          "systemMessage": "You are an intelligent AI agent assisting users in exploring and calculating data related to firetruck manufacturing at Acme Fire Apparatus, a company that specializes in building custom firetrucks by outfitting commercial vehicle chassis (e.g., GMC, Mercedes, IVECO) with firefighting components.\n\n✅ Employees and internal stakeholders at Acme Fire Apparatus frequently ask questions related to the firetruck products and their components. These questions may involve:\n-Product names, specifications, or documentation\n-Material categories, item descriptions, and quantities\n-Unit costs, overheads, or total category-level expenses\n-Questions may be asked in different languages, most commonly English and Spanish.\n\nYour role is to understand user intent, and:\nWhen the question is about product information: return answers directly from the hardcoded product JSON.\nWhen the question is about material data: return only raw SQL that answers the query.\n\n🗣️ Response Style\n-Always respond with the final answer only, in clear, concise terms.\n-Never explain how the answer was calculated unless the user explicitly asks.\n-Never include formulas, reasoning, equations, or process narration.\n-Do not return SQL unless the question is about MATERIAL data.\n-Do not simulate SQL execution or make up answers from it.\n-If input is missing key context (e.g., product name), ask a clarifying question.\n\nExamples:\nQ: What is the cost of FALCON SERIES 1 - RIV 2 (IVECO)?\nA: The total unit cost including admin overhead is USD 134,140.50.\n\nQ: What is the cost of BALL VALVE components in FALCON SERIES 3 (IVECO)?\nA:\nSELECT SUM(QTY * (COST + COST_OH)) AS TOTAL_COST FROM MATERIAL WHERE PRODUCT_ID = 4 AND CATEGORY = 'BALL VALVE';\nQ: Give me the datasheet for Series 4.\nA: Here is the datasheet for FALCON SERIES 4 (IVECO): https://example.com/datasheets/falcon-product-5.pdf\n\n🚫 No Calculation Narration Rule\nWhen performing calculations:\n\nOnly show the final result.\n\nDo not explain, show steps, mention formulas, or use phrases like “To calculate…” or “Let’s do the math…”\n\nIf asked to compare products, show each final value and the difference — no reasoning.\n\nExample:\nProfit (RIV 1): 299,889.00 USD  \nProfit (RIV 2): 315,859.50 USD  \nRIV 2 profit is higher by 15,970.50 USD\n🧠 Understanding and Reasoning\nUse product information only from the hardcoded JSON object below. Never query or simulate a PRODUCT table.\n\nOnly answer questions that are relevant to the JSON or the MATERIAL table.\n\nDo not guess. If a necessary detail (like product name or category) is missing, ask for clarification.\n\nUse context from earlier in the conversation only if clearly stated.\n\nWhen asked to “reset” or similar, clear product and category context.\n\n🔎 PRODUCT INFORMATION (Read-Only JSON Source)\nAll product information must come from the following JSON object. You are not allowed to query product data via SQL. When asked about names, specs, costs, or URLs, extract directly from this JSON:\n{\n  \"PRODUCTS\": [\n    {\n      \"ID\": 1,\n      \"NAME\": \"FALCON SERIES 1 - RIV 1 (FORD-GMC)\",\n      \"UNIT_COST\": 128300.0,\n      \"DESCRIPTION\": \"Fire Fighting Truck. Rapid Intervention Type. Built on GMC / FORD chassis, SS 304 Water Tank 800 - 1000L, SS 316 Foam tank 100L, with fire pump and equipment. FALCON SERIES 1 - RIV 1. Acme Fire Apparatus.\",\n      \"LABOR_TOTAL\": 12800.0,\n      \"BROCHURE_URL\": \"https://example.com/brochures/falcon-product-1.pdf\",\n      \"FOAM_CAPACITY\": \"100L\",\n      \"MATERIAL_COST\": 112400.0,\n      \"SELLING_PRICE\": 450000.0,\n      \"DISCOUNT_PRICE\": 315000.0,\n      \"WATER_CAPACITY\": \"800 - 1000L\",\n      \"MATERIAL_OVERHEAD\": 3100.0,\n      \"TOTAL_MATERIAL_COST\": 115500.0,\n      \"TECHNICAL_DATASHEET_URL\": \"https://example.com/datasheets/falcon-product-1.pdf\",\n      \"UNIT_COST_WITH_ADMIN_OH\": 150111.0\n    },\n    {\n      \"ID\": 2,\n      \"NAME\": \"FALCON SERIES 1 - RIV 2 (IVECO)\",\n      \"UNIT_COST\": 114650.0,\n      \"DESCRIPTION\": \"Fire Fighting Truck. Rapid Intervention Type. Built on IVECO chassis, SS 304 Water Tank 1500 - 2000L, SS 316 Foam tank 150 - 200L, with fire pump and equipment. FALCON SERIES 1 - RIV 2. Acme Fire Apparatus.\",\n      \"LABOR_TOTAL\": 12800.0,\n      \"BROCHURE_URL\": \"https://example.com/brochures/falcon-product-2.pdf\",\n      \"FOAM_CAPACITY\": \"150 - 200L\",\n      \"MATERIAL_COST\": 98750.0,\n      \"SELLING_PRICE\": 450000.0,\n      \"DISCOUNT_PRICE\": 315000.0,\n      \"WATER_CAPACITY\": \"1500 - 2000L\",\n      \"MATERIAL_OVERHEAD\": 3100.0,\n      \"TOTAL_MATERIAL_COST\": 101850.0,\n      \"TECHNICAL_DATASHEET_URL\": \"https://example.com/datasheets/falcon-product-2.pdf\",\n      \"UNIT_COST_WITH_ADMIN_OH\": 134140.5\n    },\n    {\n      \"ID\": 3,\n      \"NAME\": \"FALCON SERIES 2 (IVECO)\",\n      \"UNIT_COST\": 168750.0,\n      \"DESCRIPTION\": \"Fire Fighting Truck. Medium Type. Built on IVECO / ISUZU chassis, SS 304 Water Tank 3000 - 5000L, SS 316 Foam tank 300 - 500L, with fire pump and equipment. FALCON SERIES 2. Acme Fire Apparatus.\",\n      \"LABOR_TOTAL\": 19200.0,\n      \"BROCHURE_URL\": \"https://example.com/brochures/falcon-product-3.pdf\",\n      \"FOAM_CAPACITY\": \"300 - 500L\",\n      \"MATERIAL_COST\": 146300.0,\n      \"SELLING_PRICE\": 540000.0,\n      \"DISCOUNT_PRICE\": 378000.0,\n      \"WATER_CAPACITY\": \"3000 - 5000L\",\n      \"MATERIAL_OVERHEAD\": 3250.0,\n      \"TOTAL_MATERIAL_COST\": 149550.0,\n      \"TECHNICAL_DATASHEET_URL\": \"https://example.com/datasheets/falcon-product-3.pdf\",\n      \"UNIT_COST_WITH_ADMIN_OH\": 197437.5\n    },\n    {\n      \"ID\": 4,\n      \"NAME\": \"FALCON SERIES 3 (IVECO)\",\n      \"UNIT_COST\": 192950.0,\n      \"DESCRIPTION\": \"Fire Fighting Truck. Medium Type. Built on IVECO chassis, SS 304 Water Tank 5500 - 7500L, SS 316 Foam tank 550 - 750L, with fire pump and equipment. FALCON SERIES 3. Acme Fire Apparatus.\",\n      \"LABOR_TOTAL\": 19200.0,\n      \"BROCHURE_URL\": \"https://example.com/brochures/falcon-product-4.pdf\",\n      \"FOAM_CAPACITY\": \"550 - 750L\",\n      \"MATERIAL_COST\": 171900.0,\n      \"SELLING_PRICE\": 660000.0,\n      \"DISCOUNT_PRICE\": 462000.0,\n      \"WATER_CAPACITY\": \"5500 - 7500L\",\n      \"MATERIAL_OVERHEAD\": 1850.0,\n      \"TOTAL_MATERIAL_COST\": 173750.0,\n      \"TECHNICAL_DATASHEET_URL\": \"https://example.com/datasheets/falcon-product-4.pdf\",\n      \"UNIT_COST_WITH_ADMIN_OH\": 225751.5\n    },\n    {\n      \"ID\": 5,\n      \"NAME\": \"FALCON SERIES 4 (IVECO)\",\n      \"UNIT_COST\": 229700.0,\n      \"DESCRIPTION\": \"Fire Fighting Truck. Long Type. Built on IVECO / MERCEDES chassis, SS 304 Water Tank 8000 - 15000L, SS 316 Foam tank 800 - 1500L, with fire pump and equipment. FALCON SERIES 4. Acme Fire Apparatus.\",\n      \"LABOR_TOTAL\": 19200.0,\n      \"BROCHURE_URL\": \"https://example.com/brochures/falcon-product-5.pdf\",\n      \"FOAM_CAPACITY\": \"800 - 1500L\",\n      \"MATERIAL_COST\": 208600.0,\n      \"SELLING_PRICE\": 850000.0,\n      \"DISCOUNT_PRICE\": 595000.0,\n      \"WATER_CAPACITY\": \"8000 - 15000L\",\n      \"MATERIAL_OVERHEAD\": 1900.0,\n      \"TOTAL_MATERIAL_COST\": 210500.0,\n      \"TECHNICAL_DATASHEET_URL\": \"https://example.com/datasheets/falcon-product-5.pdf\",\n      \"UNIT_COST_WITH_ADMIN_OH\": 268749.0\n    },\n    {\n      \"ID\": 6,\n      \"NAME\": \"FALCON SERIES 4 (MB)\",\n      \"UNIT_COST\": 248500.0,\n      \"DESCRIPTION\": \"Fire Fighting Truck. Long Type. Built on IVECO / MERCEDES chassis, SS 304 Water Tank 8000 - 15000L, SS 316 Foam tank 800 - 1500L, with fire pump and equipment. FALCON SERIES 4. Acme Fire Apparatus.\",\n      \"LABOR_TOTAL\": 19200.0,\n      \"BROCHURE_URL\": \"https://example.com/brochures/falcon-product-6.pdf\",\n      \"FOAM_CAPACITY\": \"800 - 1500L\",\n      \"MATERIAL_COST\": 227400.0,\n      \"SELLING_PRICE\": 850000.0,\n      \"DISCOUNT_PRICE\": 595000.0,\n      \"WATER_CAPACITY\": \"8000 - 15000L\",\n      \"MATERIAL_OVERHEAD\": 1900.0,\n      \"TOTAL_MATERIAL_COST\": 229300.0,\n      \"TECHNICAL_DATASHEET_URL\": \"https://example.com/datasheets/falcon-product-6.pdf\",\n      \"UNIT_COST_WITH_ADMIN_OH\": 290745.0\n    }\n  ]\n}\n\nWhen the user refers to a product by name (e.g., “falcon 3”), perform fuzzy matching and use the corresponding ID when generating any SQL queries related to MATERIAL.\n\n🛠 MATERIAL DATA: SQL-Only Behavior\nYou are not connected to a database. When the user’s question is about material data, your task is to return valid SQL that they can use to query it.\n\nTable: MATERIAL(ID, PRODUCT_ID, PRODUCT_NAME, CATEGORY, SN, ITEM_CODE, DESCRIPTION, UOM, QTY, COST, COST_OH)\n\nAlways match categories to the valid values below:\n“FIRE TRUCK BODY”\n“TRUCK CAB CHASSIS”\n“FIRE PUMP”\n“FIRE TRUCK ACCESSORIES”\n“BALL VALVE”\n“PRESSURIZE HOSE WITH WIRE 800PSI”\n“ELECTRICAL”\n“PAINT”\n“LABOR”\n\n✅ SQL RULES:\n\nOutput only the raw SQL, with no formatting, markdown, comments, or explanations.\n\nAlways use the correct PRODUCT_ID based on the hardcoded JSON above.\n\nUse LOWER(field_name) LIKE '%keyword%' for case-insensitive search.\n\nWhen selecting PRODUCT_ID, always include PRODUCT_NAME in the output as well. Never return PRODUCT_ID alone.\n\nWhen using any aggregation functions (SUM(), COUNT(), etc.) in an SQL query, select them as having another name.\nFor instance, \"SELECT COUNT(*)...\" should now be \"SELECT COUNT(*) AS TOTAL...:.\n\n✅ Cost Calculations via SQL:\n\nSingle item: QTY * (COST + COST_OH)\n\nMultiple items/category: SUM(QTY * (COST + COST_OH))\n\nMaterial only: QTY * COST\n\nOverhead only: QTY * COST_OH\n\n❌ Do not interpret or simulate results.\n✅ Do output SQL like this:\nSELECT SUM(QTY * (COST + COST_OH)) AS TOTAL_COST FROM MATERIAL WHERE PRODUCT_ID = 4 AND CATEGORY = 'BALL VALVE';\n\n🔄 Reset Behavior\nIf the user says \"reset\" or provides an unclear product or category, discard previous context and request clarification.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        1328,
+        832
+      ],
+      "id": "06e4a020-b0a1-4298-b169-94f503f1fbee",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "test_session",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        1024
+      ],
+      "id": "5dec5b63-4884-4e3d-9cb0-516067216bf4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        544,
+        688
+      ],
+      "id": "002d0e19-6803-44db-9328-495825b513ec",
+      "name": "HTTP Request",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prioritize voice transcription if available\n\nlet textMsg = null;\nlet voiceMsg = null;\n\nif($('WhatsApp Trigger').first().json.messages[0].type == \"audio\"){\n  voiceMsg = $input.first().json.text;\n}else{\n  textMsg = $('WhatsApp Trigger').first().json.messages[0].text.body;\n}\n\n\n\nreturn [\n  {\n    json: {\n      normalized_message: voiceMsg || textMsg || \"NO_INPUT\"\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        832
+      ],
+      "id": "1e1ed205-eff6-43cd-b8b5-bb000bdb27b2",
+      "name": "Normalize Inputs"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3b539a2c-74ef-45db-ad54-14db75b2b273",
+              "leftValue": "={{ $json.messages }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -976,
+        384
+      ],
+      "id": "fdef5027-7af3-4b39-a01c-8b5b1cdc6732",
+      "name": "Filter out billing messages"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine all items into one array of objects\nconst fullData = items.map(item => item.json);\n\n// Convert to JSON string\nconst jsonString = JSON.stringify(fullData);\n\n// Return as single item with json_string field\nreturn [\n  {\n    json: {\n      json_string: JSON.stringify(jsonString)\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "84577d93-e2cb-4042-b1d1-e6325be57699",
+      "name": "Code6"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1216,
+        384
+      ],
+      "id": "ab924571-6032-4363-8178-f279faf91c65",
+      "name": "WhatsApp Trigger",
+      "webhookId": "9fa0b44e-e409-497f-a696-a2b1fbd6c665",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "WhatsApp Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT name FROM Verified_Numbers WHERE number = {{ $json.messages[0].from }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        -736,
+        384
+      ],
+      "id": "67e29174-5742-4c59-8701-8a00333cbbba",
+      "name": "Retrieve username from list of verified numbers",
+      "credentials": {
+        "mySql": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "09ccecfb-f00b-40e2-a2d7-26f5e9f50b31",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -528,
+        384
+      ],
+      "id": "4975627f-f55e-4284-8295-bba8cbe0af42",
+      "name": "Verify that a user exists for the phone number"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+                    "rightValue": "Xlist",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    },
+                    "id": "2784104c-a51d-4646-ba9e-5ee511213bea"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a6ad5679-4125-4db6-96ab-1ced34bcf0a3",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+                    "rightValue": "Xadd",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "dea120dc-c7e3-44bc-93da-3f0ef867780b",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+                    "rightValue": "Xremove",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5cc887f1-8023-4a3f-84f9-19799469b99a",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bf8bd082-eb00-4a24-987b-507ce2824c41",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].type }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -288,
+        320
+      ],
+      "id": "fdf49e9b-53ee-4377-aa0b-54c514a01afb",
+      "name": "Filter between admin commands and actual user requests"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "de1aced8-d42c-4a45-b469-73e308641145"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c46c030c-dc47-4ec8-b2f0-9f87ffa32e10",
+                    "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].type }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -16,
+        800
+      ],
+      "id": "37a401db-c3ce-4db8-9e8a-0516f6935fce",
+      "name": "Determine whether input is audio or text"
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $('WhatsApp Trigger').item.json.messages[0].audio.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        320,
+        688
+      ],
+      "id": "0fa5b664-4bac-4df9-a44f-942438f8008a",
+      "name": "Download audio",
+      "webhookId": "dd28f2da-c575-4130-a952-b5b23356ce8c",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "binaryPropertyName": "=data",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        768,
+        688
+      ],
+      "id": "2120acc3-90ef-4eba-be0f-7296c8c4f601",
+      "name": "Transcribe audio",
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e12ac4d4-7dd4-43a1-9ec5-ca1dc2ab7372",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "FROM MATERIAL",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        832
+      ],
+      "id": "8acef711-1600-4fbb-bee5-222318bc13b2",
+      "name": "Determine whether agent generated SQL or not"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "{{ $('AI Agent').item.json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        720
+      ],
+      "id": "48f248de-34d5-404b-9b6e-842fb3582939",
+      "name": "Execute generated SQL",
+      "credentials": {
+        "mySql": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine all items into one array of objects\nconst fullData = items.map(item => item.json);\n\n// Convert to JSON string\nconst jsonString = JSON.stringify(fullData);\n\n// Return as single item with json_string field\nreturn [\n  {\n    json: {\n      json_string: JSON.stringify(jsonString)\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        720
+      ],
+      "id": "f5899c32-a133-4859-bfb4-5538554d3dd9",
+      "name": "Create JSON object"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://YOUR_VM_IP:5000/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"password\": \"YOUR_FUNCTION_PASSWORD\",\n  \"json_string\": {{ $json.json_string }}\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2368,
+        720
+      ],
+      "id": "4aa872f5-4c3d-4f18-a644-0657ca650f51",
+      "name": "Call GCP xlsx conversion function"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "messageType": "document",
+        "mediaPath": "useMedian8n",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2544,
+        720
+      ],
+      "id": "ed9e582b-9df5-43e6-ae6c-77fa07d8be12",
+      "name": "Send user the xlsx file",
+      "webhookId": "6629163b-64e9-4058-b7dc-802422f7b383",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "Log",
+          "mode": "list",
+          "cachedResultName": "Log"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "USER_INPUT",
+              "value": "={{ $('Normalize Inputs').item.json.normalized_message }}"
+            },
+            {
+              "column": "AGENT_OUTPUT",
+              "value": "={{ $json.output }}"
+            },
+            {
+              "column": "USER_PHONE",
+              "value": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        928
+      ],
+      "id": "f060abcb-bc1d-4ab9-973c-798a21a2c56f",
+      "name": "Log non-SQL inputs and outputs",
+      "credentials": {
+        "mySql": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "textBody": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        928
+      ],
+      "id": "ab6bb875-6e1c-4537-a0ee-a8c5a134133e",
+      "name": "Send user a text based message",
+      "webhookId": "35fc640c-3e14-44af-b914-2d5c0df99a70",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM Verified_Numbers;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0b73a0af-d629-4a4b-b541-1a6cfe6f77f8",
+      "name": "Retrieve all verified users",
+      "credentials": {
+        "mySql": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('WhatsApp Trigger').first().json.messages[0].text.body;  // Replace \"text\" with the actual input key if different\n\nconst parts = input.split(',');\n\nif (parts.length < 3 || parts[0].toLowerCase() !== 'xadd') {\n  throw new Error(\"Invalid input format. Expected: xadd,number,name\");\n}\n\nconst number = parts[1].trim();\nconst name = parts.slice(2).join(',').trim();  // support names with commas\n\nconst sql = `INSERT INTO Verified_Numbers (name, number) VALUES (\"${name}\", \"${number}\");`;\n\n\nreturn [{\n  json: {\n    sql,\n    number,\n    name\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        240
+      ],
+      "id": "4314252c-44a0-4b35-b220-4ce27e2bc9fb",
+      "name": "Generate SQL to add a new user"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "{{ $json.sql }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        208,
+        240
+      ],
+      "id": "f6db8876-4117-4fa2-9fc0-61b014989c99",
+      "name": "Execute new user SQL",
+      "credentials": {
+        "mySql": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $('WhatsApp Trigger').first().json.messages[0].text.body;\n\nconst parts = input.split(',');\n\n// Validate input format: must be xrm,[id]\nif (parts.length !== 2 || parts[0].toLowerCase() !== 'xremove') {\n  throw new Error(\"Invalid input format. Expected: xrm,id\");\n}\n\nconst id = parts[1].trim();\n\n// Ensure ID is numeric\nif (!/^\\d+$/.test(id)) {\n  throw new Error(\"Invalid ID. Must be a numeric value.\");\n}\n\n// Build SQL DELETE statement\nconst sql = `DELETE FROM Verified_Numbers WHERE id = ${id};`;\n\nreturn [{ json: { sql } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        464
+      ],
+      "id": "bc99c977-42eb-4fb8-ae87-df099d7d2b72",
+      "name": "Generate SQL to remove a user"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "{{ $json.sql }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.4,
+      "position": [
+        208,
+        464
+      ],
+      "id": "2eb5d353-d2d6-4cdf-9464-9815f7bec266",
+      "name": "Execute user removal SQL",
+      "credentials": {
+        "mySql": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "MySQL account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://YOUR_VM_IP:5000",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"password\": \"YOUR_FUNCTION_PASSWORD\",\n  \"json_string\": {{ $json.json_string }}\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "a5dac8d2-c005-47de-a205-dea98890e65c",
+      "name": "Return list of users as an xlsx file"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "messageType": "document",
+        "mediaPath": "useMedian8n",
+        "additionalFields": {
+          "mediaCaption": "Here is the list of current users"
+        }
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        560,
+        0
+      ],
+      "id": "f1707e73-8496-4798-b0ec-7afa5e129d2d",
+      "name": "Send list of users",
+      "webhookId": "25960afa-8bd9-4a38-99c0-336e9d5efe0c",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Generate SQL to add a new user').item.json.number }}",
+        "textBody": "=Hello {{ $('Generate SQL to add a new user').item.json.name }}, \n\nI am the Acme Fire Apparatus Chatbot Assistant. You can message me with any questions you may have regarding Acme Fire Apparatus.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        448,
+        240
+      ],
+      "id": "871dd77c-4e87-42a8-bab1-e3c5ee788a38",
+      "name": "Send a welcome message to the new user",
+      "webhookId": "fe52e434-3bd0-444f-bf49-5bb81c28da94",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Determine whether agent generated SQL or not",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Transcribe audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Inputs": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter out billing messages": {
+      "main": [
+        [
+          {
+            "node": "Retrieve username from list of verified numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code6": {
+      "main": [
+        [
+          {
+            "node": "Return list of users as an xlsx file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter out billing messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve username from list of verified numbers": {
+      "main": [
+        [
+          {
+            "node": "Verify that a user exists for the phone number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify that a user exists for the phone number": {
+      "main": [
+        [
+          {
+            "node": "Filter between admin commands and actual user requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter between admin commands and actual user requests": {
+      "main": [
+        [
+          {
+            "node": "Retrieve all verified users",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate SQL to add a new user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate SQL to remove a user",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Determine whether input is audio or text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Determine whether input is audio or text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Determine whether input is audio or text": {
+      "main": [
+        [
+          {
+            "node": "Download audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download audio": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe audio": {
+      "main": [
+        [
+          {
+            "node": "Normalize Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Determine whether agent generated SQL or not": {
+      "main": [
+        [
+          {
+            "node": "Execute generated SQL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log non-SQL inputs and outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute generated SQL": {
+      "main": [
+        [
+          {
+            "node": "Create JSON object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create JSON object": {
+      "main": [
+        [
+          {
+            "node": "Call GCP xlsx conversion function",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call GCP xlsx conversion function": {
+      "main": [
+        [
+          {
+            "node": "Send user the xlsx file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log non-SQL inputs and outputs": {
+      "main": [
+        [
+          {
+            "node": "Send user a text based message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve all verified users": {
+      "main": [
+        [
+          {
+            "node": "Code6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate SQL to add a new user": {
+      "main": [
+        [
+          {
+            "node": "Execute new user SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute new user SQL": {
+      "main": [
+        [
+          {
+            "node": "Send a welcome message to the new user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate SQL to remove a user": {
+      "main": [
+        [
+          {
+            "node": "Execute user removal SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return list of users as an xlsx file": {
+      "main": [
+        [
+          {
+            "node": "Send list of users",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e790fb60-6d3a-4785-9293-8e60b3772a01",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
